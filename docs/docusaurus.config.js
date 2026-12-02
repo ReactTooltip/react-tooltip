@@ -130,8 +130,9 @@ const config = {
         // The application ID provided by Algolia
         appId: 'CQB0RZ7E1F',
 
-        // Public API key: it is safe to commit it
-        apiKey: '97b68f94056a6d6fad56df43bf178866',
+        // Search API Key from the Algolia dashboard. Safe to commit.
+        // Do not replace this with the Crawler or Admin key.
+        apiKey: 'c593a9aff00d0482ffbddaae0e55ac82',
 
         indexName: 'react-tooltip',
 
