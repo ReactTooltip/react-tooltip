@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 import { TooltipController as Tooltip } from '../components/TooltipController'
@@ -148,33 +148,57 @@ describe('tooltip imperative API', () => {
     })
   })
 
-  test('imperative ref reports open for numeric zero content', async () => {
-    let tooltipRefInstance = null
+  test.each(['Example content', 0])(
+    'imperative open resolves the default anchor for %p content',
+    async (content) => {
+      let tooltipRefInstance = null
 
-    const TestComponent = () => {
-      const tooltipRef = useRef(null)
-      tooltipRefInstance = tooltipRef
+      const TestComponent = () => {
+        const tooltipRef = useRef(null)
+        tooltipRefInstance = tooltipRef
 
-      return (
-        <>
-          <button onClick={() => tooltipRef.current?.open()}>Open Zero</button>
-          <span data-tooltip-id="imperative-zero">Target</span>
-          <Tooltip id="imperative-zero" content={0} ref={tooltipRef} />
-        </>
-      )
-    }
+        return (
+          <>
+            <button onClick={() => tooltipRef.current?.open()}>Open Zero</button>
+            <span data-tooltip-id="imperative-zero">Target</span>
+            <Tooltip id="imperative-zero" content={content} ref={tooltipRef} />
+          </>
+        )
+      }
 
-    render(<TestComponent />)
+      render(<TestComponent />)
 
-    await userEvent.click(screen.getByText('Open Zero'))
+      await userEvent.click(screen.getByText('Open Zero'))
 
-    const tooltip = await screen.findByRole('tooltip')
+      const tooltip = await screen.findByRole('tooltip')
 
-    expect(tooltip).toBeInTheDocument()
-    expect(tooltip).toHaveTextContent('0')
-    await waitFor(() => {
-      expect(tooltipRefInstance.current?.isOpen).toBe(true)
-    })
+      expect(tooltip).toBeInTheDocument()
+      expect(tooltip).toHaveTextContent(String(content))
+      await waitFor(() => {
+        expect(tooltipRefInstance.current?.isOpen).toBe(true)
+      })
+    },
+  )
+
+  test('imperative open uses the configured anchorSelect without per-open options', async () => {
+    const tooltipRef = React.createRef()
+    render(
+      <>
+        <button className="configured-anchor">Configured anchor</button>
+        <Tooltip
+          id="configured-selector"
+          anchorSelect=".configured-anchor"
+          content="Configured tooltip"
+          ref={tooltipRef}
+        />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open())
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+    expect(tooltipRef.current.activeAnchor).toBe(screen.getByText('Configured anchor'))
+    act(() => tooltipRef.current.close())
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
   })
 
   test('tooltip can be reopened imperatively when the same instance also has declarative anchor behavior', async () => {
