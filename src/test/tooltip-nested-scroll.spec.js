@@ -1,8 +1,9 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { TooltipController } from '../components/TooltipController'
 import {
+  advanceTimers,
   flushPendingTimers,
   hoverAnchor,
   waitForTooltip,
@@ -55,10 +56,41 @@ describe('global scroll close with nested scrolling containers', () => {
     )
     const { rerender } = render(renderTooltip(true))
     hoverAnchor(screen.getByRole('button'), 100)
-    await waitForTooltip('toggle-scroll')
+    const tooltip = await waitForTooltip('toggle-scroll')
+    await waitFor(() => expect(tooltip).toHaveClass('react-tooltip__show'))
     rerender(renderTooltip(false))
     fireEvent.scroll(screen.getByTestId('outer'))
     flushPendingTimers()
-    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    expect(tooltip).toHaveClass('react-tooltip__show')
   })
+
+  test.each(['tooltip', 'content', 'unrelated'])(
+    'keeps a clickable tooltip open when %s scrolls',
+    async (target) => {
+      render(
+        <>
+          <button data-tooltip-id="clickable-scroll">Anchor</button>
+          <div data-testid="unrelated" style={{ overflow: 'auto' }}>
+            Other panel
+          </div>
+          <TooltipController
+            id="clickable-scroll"
+            clickable
+            globalCloseEvents={{ scroll: true }}
+            content={
+              <div data-testid="content" style={{ overflow: 'auto' }}>
+                Scrollable content
+              </div>
+            }
+          />
+        </>,
+      )
+      hoverAnchor(screen.getByRole('button'), 100)
+      const tooltip = await waitForTooltip('clickable-scroll')
+      await waitFor(() => expect(tooltip).toHaveClass('react-tooltip__show'))
+      fireEvent.scroll(target === 'tooltip' ? tooltip : screen.getByTestId(target))
+      advanceTimers(100)
+      expect(tooltip).toHaveClass('react-tooltip__show')
+    },
+  )
 })
