@@ -509,7 +509,8 @@ const useTooltipEvents = ({
     const anchorScrollParent = anchorScrollParentRef.current
 
     if (actualGlobalCloseEvents.scroll) {
-      window.addEventListener('scroll', handleScrollResize)
+      // Scroll events do not bubble, including those from outer scrolling ancestors.
+      window.addEventListener('scroll', handleScrollResize, true)
       anchorScrollParent?.addEventListener('scroll', handleScrollResize)
       tooltipScrollParent?.addEventListener('scroll', handleScrollResize)
     }
@@ -567,7 +568,7 @@ const useTooltipEvents = ({
 
     return () => {
       if (actualGlobalCloseEvents.scroll) {
-        window.removeEventListener('scroll', handleScrollResize)
+        window.removeEventListener('scroll', handleScrollResize, true)
         anchorScrollParent?.removeEventListener('scroll', handleScrollResize)
         tooltipScrollParent?.removeEventListener('scroll', handleScrollResize)
       }
