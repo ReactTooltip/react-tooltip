@@ -427,6 +427,9 @@ const Tooltip = ({
     trackAnchors: shouldTrackAnchors,
   })
 
+  const actualContent = imperativeOptions?.content ?? content
+  const hasContent = actualContent !== null && actualContent !== undefined
+
   useTooltipEvents({
     activeAnchor,
     anchorElements,
@@ -447,7 +450,7 @@ const Tooltip = ({
     lastFloatPosition,
     openEvents,
     openOnClick,
-    rendered,
+    rendered: rendered && !hidden && hasContent,
     setActiveAnchor,
     show,
     tooltipHideDelayTimerRef,
@@ -556,8 +559,6 @@ const Tooltip = ({
     }
   }, [delayShow, handleShowTooltipDelayed])
 
-  const actualContent = imperativeOptions?.content ?? content
-  const hasContent = actualContent !== null && actualContent !== undefined
   const canShow = show && computedPosition.tooltipStyles.left !== undefined
 
   const tooltipStyle = useMemo(

@@ -497,7 +497,7 @@ const useTooltipEvents = ({
   }, [actualOpenEvents, actualCloseEvents, float, clickable, rendered])
 
   // --- Effect 2: Global close events + auto-update ---
-  // Re-runs when the global close config changes, or when the active anchor changes
+  // Re-runs when global close config, active anchor, or tooltip DOM presence changes
   // (for scroll parent listeners and floating-ui autoUpdate).
   useEffect(() => {
     const handleScrollResize = () => {
@@ -516,7 +516,7 @@ const useTooltipEvents = ({
     let updateTooltipCleanup: null | (() => void) = null
     if (actualGlobalCloseEvents.resize) {
       window.addEventListener('resize', handleScrollResize)
-    } else if (activeAnchor && tooltipRef.current) {
+    } else if (rendered && activeAnchor && tooltipRef.current) {
       updateTooltipCleanup = autoUpdate(
         activeAnchor as HTMLElement,
         tooltipRef.current as HTMLElement,
@@ -585,7 +585,7 @@ const useTooltipEvents = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actualGlobalCloseEvents, activeAnchor])
+  }, [actualGlobalCloseEvents, activeAnchor, rendered])
 }
 
 export default useTooltipEvents
