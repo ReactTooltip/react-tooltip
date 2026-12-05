@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { autoUpdate } from '@floating-ui/dom'
 import { TooltipController } from '../components/TooltipController'
@@ -65,4 +65,39 @@ describe('tooltip positioning observer lifecycle', () => {
       )
     },
   )
+
+  test('restored portaled tooltips close when their overflow ancestor scrolls', async () => {
+    const portalRoot = document.createElement('div')
+    portalRoot.style.overflow = 'auto'
+    document.body.appendChild(portalRoot)
+    const globalCloseEvents = { scroll: true }
+    const example = (hidden) => (
+      <>
+        <button data-tooltip-id="restored-scroll">Anchor</button>
+        <TooltipController
+          id="restored-scroll"
+          content="Restored tooltip"
+          hidden={hidden}
+          portalRoot={portalRoot}
+          globalCloseEvents={globalCloseEvents}
+        />
+      </>
+    )
+    const { rerender, unmount } = render(example(false))
+    try {
+      hoverAnchor(screen.getByRole('button'), 100)
+      let tooltip = await waitForTooltip('restored-scroll')
+      await waitFor(() => expect(tooltip).toHaveClass('react-tooltip__show'))
+      rerender(example(true))
+      await waitForTooltipToClose('restored-scroll')
+      rerender(example(false))
+      tooltip = await waitForTooltip('restored-scroll')
+      await waitFor(() => expect(tooltip).toHaveClass('react-tooltip__show'))
+      fireEvent.scroll(portalRoot)
+      await waitForTooltipToClose('restored-scroll')
+    } finally {
+      unmount()
+      portalRoot.remove()
+    }
+  })
 })

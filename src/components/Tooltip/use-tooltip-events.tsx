@@ -81,20 +81,13 @@ const useTooltipEvents = ({
   const debouncedShowRef = useRef(debounce((_anchor: Element | null) => {}, 50, true))
   const debouncedHideRef = useRef(debounce(() => {}, 50, true))
 
-  // Cache scroll parents — only recompute when the element actually changes
+  // Cache the anchor scroll parent — only recompute when the element actually changes
   const anchorScrollParentRef = useRef<Element | null>(null)
-  const tooltipScrollParentRef = useRef<Element | null>(null)
   const prevAnchorRef = useRef<Element | null>(null)
-  const prevTooltipRef = useRef<HTMLElement | null>(null)
 
   if (activeAnchor !== prevAnchorRef.current) {
     prevAnchorRef.current = activeAnchor
     anchorScrollParentRef.current = getScrollParent(activeAnchor)
-  }
-  const currentTooltipEl = tooltipRef.current
-  if (currentTooltipEl !== prevTooltipRef.current) {
-    prevTooltipRef.current = currentTooltipEl
-    tooltipScrollParentRef.current = getScrollParent(currentTooltipEl)
   }
 
   // Memoize event config objects — only rebuild when the relevant props change
@@ -505,7 +498,7 @@ const useTooltipEvents = ({
       clearTimeoutRef(tooltipShowDelayTimerRef)
     }
 
-    const tooltipScrollParent = tooltipScrollParentRef.current
+    const tooltipScrollParent = getScrollParent(tooltipRef.current)
     const anchorScrollParent = anchorScrollParentRef.current
 
     if (actualGlobalCloseEvents.scroll) {
