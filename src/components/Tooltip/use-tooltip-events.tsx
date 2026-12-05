@@ -81,20 +81,13 @@ const useTooltipEvents = ({
   const debouncedShowRef = useRef(debounce((_anchor: Element | null) => {}, 50, true))
   const debouncedHideRef = useRef(debounce(() => {}, 50, true))
 
-  // Cache scroll parents — only recompute when the element actually changes
+  // Cache the anchor scroll parent — only recompute when the element actually changes
   const anchorScrollParentRef = useRef<Element | null>(null)
-  const tooltipScrollParentRef = useRef<Element | null>(null)
   const prevAnchorRef = useRef<Element | null>(null)
-  const prevTooltipRef = useRef<HTMLElement | null>(null)
 
   if (activeAnchor !== prevAnchorRef.current) {
     prevAnchorRef.current = activeAnchor
     anchorScrollParentRef.current = getScrollParent(activeAnchor)
-  }
-  const currentTooltipEl = tooltipRef.current
-  if (currentTooltipEl !== prevTooltipRef.current) {
-    prevTooltipRef.current = currentTooltipEl
-    tooltipScrollParentRef.current = getScrollParent(currentTooltipEl)
   }
 
   // Memoize event config objects — only rebuild when the relevant props change
@@ -497,7 +490,7 @@ const useTooltipEvents = ({
   }, [actualOpenEvents, actualCloseEvents, float, clickable, rendered])
 
   // --- Effect 2: Global close events + auto-update ---
-  // Re-runs when the global close config changes, or when the active anchor changes
+  // Re-runs when global close config, active anchor, or tooltip DOM presence changes
   // (for scroll parent listeners and floating-ui autoUpdate).
   useEffect(() => {
     const handleScrollResize = () => {
@@ -505,7 +498,7 @@ const useTooltipEvents = ({
       clearTimeoutRef(tooltipShowDelayTimerRef)
     }
 
-    const tooltipScrollParent = tooltipScrollParentRef.current
+    const tooltipScrollParent = getScrollParent(tooltipRef.current)
     const anchorScrollParent = anchorScrollParentRef.current
 
     if (actualGlobalCloseEvents.scroll) {
@@ -516,7 +509,7 @@ const useTooltipEvents = ({
     let updateTooltipCleanup: null | (() => void) = null
     if (actualGlobalCloseEvents.resize) {
       window.addEventListener('resize', handleScrollResize)
-    } else if (activeAnchor && tooltipRef.current) {
+    } else if (rendered && activeAnchor && tooltipRef.current) {
       updateTooltipCleanup = autoUpdate(
         activeAnchor as HTMLElement,
         tooltipRef.current as HTMLElement,
@@ -585,7 +578,7 @@ const useTooltipEvents = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actualGlobalCloseEvents, activeAnchor])
+  }, [actualGlobalCloseEvents, activeAnchor, rendered])
 }
 
 export default useTooltipEvents
