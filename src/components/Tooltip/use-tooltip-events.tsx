@@ -505,11 +505,24 @@ const useTooltipEvents = ({
       clearTimeoutRef(tooltipShowDelayTimerRef)
     }
 
+    const handleScroll = (event: Event) => {
+      const target = event.target
+      if (target instanceof Element && target !== document.documentElement) {
+        const isAncestor = (element: Element | null) =>
+          element !== null && target !== element && target.contains(element)
+        if (!isAncestor(activeAnchorRef.current) && !isAncestor(tooltipRef.current)) {
+          return
+        }
+      }
+      handleScrollResize()
+    }
+
     const tooltipScrollParent = tooltipScrollParentRef.current
     const anchorScrollParent = anchorScrollParentRef.current
 
     if (actualGlobalCloseEvents.scroll) {
-      window.addEventListener('scroll', handleScrollResize)
+      // Scroll events do not bubble, including those from outer scrolling ancestors.
+      window.addEventListener('scroll', handleScroll, true)
       anchorScrollParent?.addEventListener('scroll', handleScrollResize)
       tooltipScrollParent?.addEventListener('scroll', handleScrollResize)
     }
@@ -567,7 +580,7 @@ const useTooltipEvents = ({
 
     return () => {
       if (actualGlobalCloseEvents.scroll) {
-        window.removeEventListener('scroll', handleScrollResize)
+        window.removeEventListener('scroll', handleScroll, true)
         anchorScrollParent?.removeEventListener('scroll', handleScrollResize)
         tooltipScrollParent?.removeEventListener('scroll', handleScrollResize)
       }
