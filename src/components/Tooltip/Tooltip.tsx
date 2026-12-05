@@ -495,7 +495,8 @@ const Tooltip = ({
   }, [content, contentWrapperRef, rendered])
 
   useEffect(() => {
-    const shouldResolveInitialActiveAnchor = defaultIsOpen || Boolean(isOpen)
+    const shouldResolveInitialActiveAnchor =
+      defaultIsOpen || Boolean(isOpen) || (showRequested && !activeAnchor)
 
     if (!shouldResolveInitialActiveAnchor) {
       return
@@ -532,6 +533,7 @@ const Tooltip = ({
     isOpen,
     rendered,
     setActiveAnchor,
+    showRequested,
   ])
 
   useEffect(() => {
