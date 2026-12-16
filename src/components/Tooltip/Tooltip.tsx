@@ -497,7 +497,11 @@ const Tooltip = ({
   const shouldResolveActiveAnchor =
     defaultIsOpen ||
     Boolean(isOpen) ||
-    (showRequested && imperativeOptions !== null && !imperativeOptions.position && !position)
+    (showRequested &&
+      imperativeOptions !== null &&
+      !imperativeOptions.position &&
+      !position &&
+      !activeAnchor)
 
   useEffect(() => {
     if (!shouldResolveActiveAnchor) {

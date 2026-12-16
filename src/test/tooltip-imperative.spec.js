@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 import { TooltipController as Tooltip } from '../components/TooltipController'
@@ -220,6 +220,54 @@ describe('tooltip imperative API', () => {
 
     await waitFor(() => expect(tooltipRef.current?.isOpen).toBe(true))
     expect(tooltipRef.current?.activeAnchor).toBeNull()
+  })
+
+  test.each([false, true])(
+    'hover can replace the anchor from an imperative open (initially disabled: %s)',
+    async (initiallyDisabled) => {
+      const tooltipRef = React.createRef()
+      render(
+        <>
+          <span data-tooltip-id="hover-anchor">First anchor</span>
+          <span data-tooltip-id="hover-anchor" data-disabled={initiallyDisabled || undefined}>
+            Second anchor
+          </span>
+          <Tooltip
+            id="hover-anchor"
+            ref={tooltipRef}
+            content="Hover tooltip"
+            disableTooltip={(anchor) => anchor?.hasAttribute('data-disabled')}
+          />
+        </>,
+      )
+      act(() => tooltipRef.current.open())
+      await waitFor(() => expect(tooltipRef.current?.isOpen).toBe(true))
+      expect(tooltipRef.current?.activeAnchor).toBe(screen.getByText('First anchor'))
+      const secondAnchor = screen.getByText('Second anchor')
+      secondAnchor.removeAttribute('data-disabled')
+      await userEvent.hover(secondAnchor)
+      await waitFor(() => expect(tooltipRef.current?.activeAnchor).toBe(secondAnchor))
+    },
+  )
+
+  test('removing an imperatively selected anchor closes the tooltip and clears the anchor', async () => {
+    const tooltipRef = React.createRef()
+    const example = (showFirst) => (
+      <>
+        {showFirst && <span data-tooltip-id="removed-anchor">First anchor</span>}
+        <span data-tooltip-id="removed-anchor">Second anchor</span>
+        <Tooltip id="removed-anchor" ref={tooltipRef} content="Removal tooltip" />
+      </>
+    )
+    const { rerender } = render(example(true))
+    act(() => tooltipRef.current.open())
+    await waitFor(() => expect(tooltipRef.current?.isOpen).toBe(true))
+    expect(tooltipRef.current?.activeAnchor).toBe(screen.getByText('First anchor'))
+    rerender(example(false))
+    await waitFor(() => {
+      expect(tooltipRef.current?.isOpen).toBe(false)
+      expect(tooltipRef.current?.activeAnchor).toBeNull()
+    })
   })
 
   test('tooltip can be reopened imperatively when the same instance also has declarative anchor behavior', async () => {
