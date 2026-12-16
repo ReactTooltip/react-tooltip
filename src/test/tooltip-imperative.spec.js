@@ -177,6 +177,51 @@ describe('tooltip imperative API', () => {
     })
   })
 
+  test('opening without options uses the first enabled declarative anchor', async () => {
+    const tooltipRef = React.createRef()
+    render(
+      <>
+        <span className="default-anchor" data-disabled>
+          Skip this anchor
+        </span>
+        <span className="default-anchor">Use this anchor</span>
+        <button onClick={() => tooltipRef.current?.open()}>Show tooltip</button>
+        <Tooltip
+          ref={tooltipRef}
+          anchorSelect=".default-anchor"
+          content="Default anchor tooltip"
+          disableTooltip={(anchor) => anchor?.hasAttribute('data-disabled')}
+          imperativeModeOnly
+        />
+      </>,
+    )
+
+    await userEvent.click(screen.getByText('Show tooltip'))
+
+    await waitFor(() => {
+      expect(tooltipRef.current?.activeAnchor).toBe(screen.getByText('Use this anchor'))
+      expect(tooltipRef.current?.isOpen).toBe(true)
+    })
+  })
+
+  test('opening at explicit coordinates leaves the declarative anchor unused', async () => {
+    const tooltipRef = React.createRef()
+    render(
+      <>
+        <span className="unused-anchor">Unused anchor</span>
+        <button onClick={() => tooltipRef.current?.open({ position: { x: 100, y: 100 } })}>
+          Show at coordinates
+        </button>
+        <Tooltip ref={tooltipRef} anchorSelect=".unused-anchor" content="Positioned tooltip" />
+      </>,
+    )
+
+    await userEvent.click(screen.getByText('Show at coordinates'))
+
+    await waitFor(() => expect(tooltipRef.current?.isOpen).toBe(true))
+    expect(tooltipRef.current?.activeAnchor).toBeNull()
+  })
+
   test('tooltip can be reopened imperatively when the same instance also has declarative anchor behavior', async () => {
     const MixedImperativeExample = () => {
       const tooltipRef = useRef(null)

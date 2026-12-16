@@ -494,10 +494,13 @@ const Tooltip = ({
     }
   }, [content, contentWrapperRef, rendered])
 
-  useEffect(() => {
-    const shouldResolveInitialActiveAnchor = defaultIsOpen || Boolean(isOpen)
+  const shouldResolveActiveAnchor =
+    defaultIsOpen ||
+    Boolean(isOpen) ||
+    (showRequested && imperativeOptions !== null && !imperativeOptions.position && !position)
 
-    if (!shouldResolveInitialActiveAnchor) {
+  useEffect(() => {
+    if (!shouldResolveActiveAnchor) {
       return
     }
 
@@ -527,11 +530,10 @@ const Tooltip = ({
   }, [
     activeAnchor,
     anchorElements,
-    defaultIsOpen,
     imperativeOptions?.anchorSelect,
-    isOpen,
     rendered,
     setActiveAnchor,
+    shouldResolveActiveAnchor,
   ])
 
   useEffect(() => {
@@ -605,7 +607,7 @@ const Tooltip = ({
       if (imperativeAnchor) {
         setActiveAnchor(imperativeAnchor)
       }
-      setImperativeOptions(options ?? null)
+      setImperativeOptions(options ?? {})
       if (options?.delay) {
         handleShowTooltipDelayed(options.delay)
       } else {
