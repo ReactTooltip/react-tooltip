@@ -142,7 +142,12 @@ const Tooltip = ({
     if (!id) return
 
     function getAriaDescribedBy(element: Element | null) {
-      return element?.getAttribute('aria-describedby')?.split(' ') || []
+      return (
+        element
+          ?.getAttribute('aria-describedby')
+          ?.split(/[\t\n\f\r ]+/)
+          .filter(Boolean) || []
+      )
     }
 
     function removeAriaDescribedBy(element: Element | null) {

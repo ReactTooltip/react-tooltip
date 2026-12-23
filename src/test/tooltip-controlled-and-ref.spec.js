@@ -188,6 +188,31 @@ describe('tooltip controlled state and refs', () => {
     expect(anchor).toHaveAttribute('aria-describedby', 'external-description')
   })
 
+  test('removes its ID from whitespace-delimited aria-describedby values when hiding', async () => {
+    render(
+      <>
+        <span data-tooltip-id="aria-whitespace-test" aria-describedby={'external-a\texternal-b'}>
+          Hover Me
+        </span>
+        <TooltipController id="aria-whitespace-test" content="Aria Whitespace Test" />
+      </>,
+    )
+
+    const anchor = screen.getByText('Hover Me')
+    hoverAnchor(anchor, 100)
+    await waitForTooltip('aria-whitespace-test')
+    expect(anchor.getAttribute('aria-describedby').split(/\s+/)).toEqual([
+      'external-a',
+      'external-b',
+      'aria-whitespace-test',
+    ])
+
+    anchor.setAttribute('aria-describedby', 'external-a\texternal-b\naria-whitespace-test')
+    unhoverAnchor(anchor, 100)
+    await waitForTooltipToClose('aria-whitespace-test')
+    expect(anchor).toHaveAttribute('aria-describedby', 'external-a external-b')
+  })
+
   test('opens by default when defaultIsOpen is enabled', async () => {
     render(
       <>
