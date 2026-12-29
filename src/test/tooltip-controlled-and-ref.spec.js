@@ -328,6 +328,36 @@ describe('tooltip controlled state and refs', () => {
     })
   })
 
+  test('cancels a delayed imperative open when closed before the delay elapses', async () => {
+    const tooltipRef = React.createRef()
+    const afterShow = jest.fn()
+    render(
+      <>
+        <span data-tooltip-id="cancelled-imperative-test">Target</span>
+        <TooltipController
+          id="cancelled-imperative-test"
+          content="Cancelled Imperative Test"
+          ref={tooltipRef}
+          imperativeModeOnly
+          afterShow={afterShow}
+        />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open({ delay: 100 }))
+    advanceTimers(30)
+    act(() => tooltipRef.current.close())
+    advanceTimers(200)
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    expect(afterShow).not.toHaveBeenCalled()
+
+    // Closing a pending open must not prevent an explicit future open.
+    act(() => tooltipRef.current.open())
+    advanceTimers(20)
+    await waitForTooltip('cancelled-imperative-test')
+    expect(afterShow).toHaveBeenCalledTimes(1)
+  })
+
   test('ignores deferred position updates after unmount', async () => {
     let resolvePosition
 

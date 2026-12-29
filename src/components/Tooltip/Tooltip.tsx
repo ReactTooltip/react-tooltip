@@ -627,6 +627,7 @@ const Tooltip = ({
       if (options?.delay) {
         handleHideTooltipDelayed(options.delay)
       } else {
+        clearTimeoutRef(tooltipShowDelayTimerRef)
         handleShow(false)
       }
     },
