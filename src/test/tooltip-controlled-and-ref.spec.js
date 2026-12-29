@@ -358,6 +358,61 @@ describe('tooltip controlled state and refs', () => {
     expect(afterShow).toHaveBeenCalledTimes(1)
   })
 
+  test('cancels a pending open when a delayed close elapses first', async () => {
+    const tooltipRef = React.createRef()
+    const afterShow = jest.fn()
+    render(
+      <>
+        <span data-tooltip-id="delayed-close-cancels-open">Target</span>
+        <TooltipController
+          id="delayed-close-cancels-open"
+          content="Delayed Close Cancels Open"
+          ref={tooltipRef}
+          imperativeModeOnly
+          afterShow={afterShow}
+        />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open({ delay: 100 }))
+    advanceTimers(30)
+    act(() => tooltipRef.current.close({ delay: 40 }))
+    advanceTimers(200)
+    expect(afterShow).not.toHaveBeenCalled()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    act(() => tooltipRef.current.open())
+    advanceTimers(20)
+    await waitForTooltip('delayed-close-cancels-open')
+    expect(afterShow).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows a delayed open when the close delay is longer', async () => {
+    const tooltipRef = React.createRef()
+    const afterShow = jest.fn()
+    render(
+      <>
+        <span data-tooltip-id="delayed-open-before-close">Target</span>
+        <TooltipController
+          id="delayed-open-before-close"
+          content="Delayed Open Before Close"
+          ref={tooltipRef}
+          imperativeModeOnly
+          afterShow={afterShow}
+        />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open({ delay: 50 }))
+    act(() => tooltipRef.current.close({ delay: 500 }))
+    advanceTimers(80)
+    expect(afterShow).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+
+    advanceTimers(500)
+    expect(screen.queryByRole('tooltip')).not.toHaveClass('react-tooltip__show')
+  })
+
   test('ignores deferred position updates after unmount', async () => {
     let resolvePosition
 

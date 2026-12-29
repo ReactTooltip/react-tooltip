@@ -300,6 +300,7 @@ const Tooltip = ({
         if (hoveringTooltip.current) {
           return
         }
+        clearTimeoutRef(tooltipShowDelayTimerRef)
         handleShow(false)
       }, delay)
     },
