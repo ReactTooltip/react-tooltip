@@ -358,6 +358,27 @@ describe('tooltip controlled state and refs', () => {
     expect(afterShow).toHaveBeenCalledTimes(1)
   })
 
+  test('a delayed close does not hide a tooltip reopened on another anchor', async () => {
+    const tooltipRef = React.createRef()
+    render(
+      <>
+        <button id="first">First</button>
+        <button id="second">Second</button>
+        <TooltipController ref={tooltipRef} content="Hint" imperativeModeOnly />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open({ anchorSelect: '#first' }))
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+    act(() => tooltipRef.current.close({ delay: 100 }))
+    advanceTimers(30)
+    act(() => tooltipRef.current.open({ anchorSelect: '#second' }))
+    advanceTimers(200)
+
+    expect(tooltipRef.current.activeAnchor).toBe(screen.getByText('Second'))
+    expect(tooltipRef.current.isOpen).toBe(true)
+  })
+
   test('cancels a pending open when a delayed close elapses first', async () => {
     const tooltipRef = React.createRef()
     const afterShow = jest.fn()
