@@ -124,6 +124,8 @@ export interface ITooltip {
   positionStrategy?: PositionStrategy
   middlewares?: Middleware[]
   delayShow?: number
+  /** `delayShow` without the override of the active anchor */
+  defaultDelayShow?: number
   delayHide?: number
   autoClose?: number
   float?: boolean

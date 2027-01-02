@@ -28,13 +28,13 @@ const useTooltipEvents = ({
   clickable,
   closeEvents,
   delayHide,
-  delayShow,
+  getAnchorDelayShow,
   disableTooltip,
   float,
   globalCloseEvents,
   handleHideTooltipDelayed,
   handleShow,
-  handleShowTooltipDelayed,
+  handleShowAnchorDelayed,
   handleTooltipPosition,
   hoveringTooltip,
   imperativeModeOnly,
@@ -55,13 +55,13 @@ const useTooltipEvents = ({
   clickable: boolean
   closeEvents?: AnchorCloseEvents
   delayHide: number
-  delayShow: number
+  getAnchorDelayShow: (anchor: Element) => number
   disableTooltip?: (anchorRef: Element | null) => boolean
   float: boolean
   globalCloseEvents?: GlobalCloseEvents
   handleHideTooltipDelayed: (delay?: number) => void
   handleShow: (value: boolean) => void
-  handleShowTooltipDelayed: (delay?: number) => void
+  handleShowAnchorDelayed: (anchor: Element, delay: number, switchAnchor: boolean) => void
   handleTooltipPosition: ({ x, y }: IPosition) => void
   hoveringTooltip: RefObject<boolean>
   imperativeModeOnly?: boolean
@@ -244,29 +244,24 @@ const useTooltipEvents = ({
     if (disableTooltip?.(anchor)) {
       return
     }
+    // read from the anchor being entered, which may not be the active one yet
+    const delayShow = getAnchorDelayShow(anchor)
     if (delayShow && activeAnchorRef.current && anchor !== activeAnchorRef.current) {
       // Moving to a different anchor while one is already active — defer the anchor
       // switch until the show delay fires to prevent content/position from updating
       // before visibility transitions complete.
-      if (tooltipShowDelayTimerRef.current) {
-        clearTimeout(tooltipShowDelayTimerRef.current)
-      }
-      tooltipShowDelayTimerRef.current = setTimeout(() => {
-        setActiveAnchor(anchor)
-        handleShow(true)
-      }, delayShow)
+      handleShowAnchorDelayed(anchor, delayShow, true)
     } else {
       setActiveAnchor(anchor)
       if (delayShow) {
-        handleShowTooltipDelayed()
+        handleShowAnchorDelayed(anchor, delayShow, false)
       } else {
+        clearTimeoutRef(tooltipShowDelayTimerRef)
         handleShow(true)
       }
     }
 
-    if (tooltipHideDelayTimerRef.current) {
-      clearTimeout(tooltipHideDelayTimerRef.current)
-    }
+    clearTimeoutRef(tooltipHideDelayTimerRef)
   }
 
   handleHideTooltipRef.current = () => {
@@ -278,9 +273,7 @@ const useTooltipEvents = ({
       handleShow(false)
     }
 
-    if (tooltipShowDelayTimerRef.current) {
-      clearTimeout(tooltipShowDelayTimerRef.current)
-    }
+    clearTimeoutRef(tooltipShowDelayTimerRef)
   }
 
   // Update debounced callbacks to always delegate to latest handler refs
