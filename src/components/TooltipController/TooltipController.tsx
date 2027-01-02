@@ -230,6 +230,7 @@ const TooltipController = React.forwardRef<TooltipRefProps, ITooltipController>(
       positionStrategy: tooltipPositionStrategy,
       middlewares,
       delayShow: tooltipDelayShow,
+      defaultDelayShow: delayShow,
       delayHide: tooltipDelayHide,
       autoClose: tooltipAutoClose,
       float: tooltipFloat,

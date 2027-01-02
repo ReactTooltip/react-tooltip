@@ -18,6 +18,11 @@ import useTooltipEvents from './use-tooltip-events'
 import useTooltipRemoval from './use-tooltip-removal'
 import type { IPosition, ITooltip, TooltipImperativeOpenOptions } from './TooltipTypes'
 
+const getAnchorDelayShow = (anchor: Element, defaultDelayShow: number) => {
+  const anchorDelayShow = anchor.getAttribute('data-tooltip-delay-show')
+  return anchorDelayShow == null ? defaultDelayShow : Number(anchorDelayShow)
+}
+
 const Tooltip = ({
   // props
   forwardRef,
@@ -34,6 +39,7 @@ const Tooltip = ({
   middlewares,
   wrapper: WrapperElement,
   delayShow = 0,
+  defaultDelayShow = 0,
   delayHide = 0,
   autoClose,
   float = false,
@@ -271,23 +277,41 @@ const Tooltip = ({
   const renderedRef = useRef(rendered)
   renderedRef.current = rendered
 
-  const handleShowTooltipDelayed = useCallback(
-    (delay = delayShow) => {
-      if (tooltipShowDelayTimerRef.current) {
-        clearTimeout(tooltipShowDelayTimerRef.current)
-      }
+  // the anchor an event is waiting to show the tooltip for, null for an imperative open
+  const pendingAnchorShowRef = useRef<{
+    anchor: Element
+    delay: number
+    switchAnchor: boolean
+  } | null>(null)
 
-      if (renderedRef.current) {
+  const handleShowTooltipDelayed = useCallback(
+    (delay: number, anchorToSwitchTo?: Element) => {
+      clearTimeoutRef(tooltipShowDelayTimerRef)
+
+      if (!anchorToSwitchTo && renderedRef.current) {
         // if the tooltip is already rendered, ignore delay
         handleShow(true)
         return
       }
 
       tooltipShowDelayTimerRef.current = setTimeout(() => {
+        // the ref only holds a timer that is still waiting
+        tooltipShowDelayTimerRef.current = null
+        if (anchorToSwitchTo) {
+          setActiveAnchor(anchorToSwitchTo)
+        }
         handleShow(true)
       }, delay)
     },
-    [delayShow, handleShow],
+    [handleShow, setActiveAnchor],
+  )
+
+  const handleShowAnchorDelayed = useCallback(
+    (anchor: Element, delay: number, switchAnchor: boolean) => {
+      pendingAnchorShowRef.current = { anchor, delay, switchAnchor }
+      handleShowTooltipDelayed(delay, switchAnchor ? anchor : undefined)
+    },
+    [handleShowTooltipDelayed],
   )
 
   const handleHideTooltipDelayed = useCallback(
@@ -440,13 +464,13 @@ const Tooltip = ({
     clickable,
     closeEvents,
     delayHide,
-    delayShow,
     disableTooltip,
     float,
     globalCloseEvents,
     handleHideTooltipDelayed,
     handleShow,
-    handleShowTooltipDelayed,
+    handleShowAnchorDelayed,
+    getAnchorDelayShow: (anchor) => getAnchorDelayShow(anchor, defaultDelayShow),
     handleTooltipPosition,
     hoveringTooltip,
     imperativeModeOnly,
@@ -558,15 +582,19 @@ const Tooltip = ({
   }, [defaultIsOpen, handleShow])
 
   useEffect(() => {
-    if (tooltipShowDelayTimerRef.current) {
-      /**
-       * if the delay changes while the tooltip is waiting to show,
-       * reset the timer with the new delay
-       */
-      clearTimeoutRef(tooltipShowDelayTimerRef)
-      handleShowTooltipDelayed(delayShow)
+    const pending = pendingAnchorShowRef.current
+    if (!tooltipShowDelayTimerRef.current || !pending) {
+      return
     }
-  }, [delayShow, handleShowTooltipDelayed])
+    /**
+     * if the delay changes while the tooltip is waiting to show,
+     * reset the timer with the new delay
+     */
+    const delay = getAnchorDelayShow(pending.anchor, defaultDelayShow)
+    if (delay !== pending.delay) {
+      handleShowAnchorDelayed(pending.anchor, delay, pending.switchAnchor)
+    }
+  }, [delayShow, defaultDelayShow, handleShowAnchorDelayed])
 
   const actualContent = imperativeOptions?.content ?? content
   const hasContent = actualContent !== null && actualContent !== undefined
@@ -620,8 +648,10 @@ const Tooltip = ({
       }
       setImperativeOptions(options ?? {})
       if (options?.delay) {
+        pendingAnchorShowRef.current = null
         handleShowTooltipDelayed(options.delay)
       } else {
+        clearTimeoutRef(tooltipShowDelayTimerRef)
         handleShow(true)
       }
     },
