@@ -651,6 +651,7 @@ const Tooltip = ({
         pendingAnchorShowRef.current = null
         handleShowTooltipDelayed(options.delay)
       } else {
+        clearTimeoutRef(tooltipShowDelayTimerRef)
         handleShow(true)
       }
     },

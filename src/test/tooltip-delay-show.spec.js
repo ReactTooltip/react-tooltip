@@ -183,6 +183,20 @@ describe('delay show', () => {
     expect(shownFor()).toBe('Second')
   })
 
+  test('drops a pending move to another anchor on an immediate imperative open', () => {
+    const tooltipRef = React.createRef()
+    render(<DelayedTooltip second={500} ref={tooltipRef} />)
+
+    hoverAnchor(first(), 50)
+    expect(shownFor()).toBe('First')
+    unhoverAnchor(first())
+    hoverAnchor(second(), 100)
+    act(() => tooltipRef.current.open())
+    advanceTimers(600)
+
+    expect(shownFor()).toBe('First')
+  })
+
   test('keeps the delay given to an imperative open when the anchor has its own', () => {
     const tooltipRef = React.createRef()
     render(<DelayedTooltip first={100} ref={tooltipRef} imperativeModeOnly />)
