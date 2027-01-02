@@ -112,9 +112,11 @@ const Tooltip = ({
   // read through refs so that `handleShow` keeps its identity: the effects that
   // depend on it would otherwise drop pending delays whenever `isOpen` or `setIsOpen` change
   const isOpenRef = useRef(isOpen)
-  isOpenRef.current = isOpen
   const setIsOpenRef = useRef(setIsOpen)
-  setIsOpenRef.current = setIsOpen
+  useIsomorphicLayoutEffect(() => {
+    isOpenRef.current = isOpen
+    setIsOpenRef.current = setIsOpen
+  }, [isOpen, setIsOpen])
   const previousIsOpenRef = useRef(isOpen)
   const requestedIsOpenRef = useRef<boolean | null>(null)
 
