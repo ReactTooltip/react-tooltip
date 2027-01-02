@@ -109,31 +109,42 @@ const Tooltip = ({
     }
   }, [])
 
-  const handleShow = useCallback(
-    (value: boolean) => {
+  // read through refs so that `handleShow` keeps its identity: the effects that
+  // depend on it would otherwise drop pending delays whenever `isOpen` or `setIsOpen` change
+  const isOpenRef = useRef(isOpen)
+  const setIsOpenRef = useRef(setIsOpen)
+  useIsomorphicLayoutEffect(() => {
+    isOpenRef.current = isOpen
+    setIsOpenRef.current = setIsOpen
+  }, [isOpen, setIsOpen])
+  const previousIsOpenRef = useRef(isOpen)
+  const requestedIsOpenRef = useRef<boolean | null>(null)
+
+  const handleShow = useCallback((value: boolean) => {
+    if (!mounted.current) {
+      return
+    }
+    setShowRequested(value)
+    if (value) {
+      setRendered(true)
+    }
+    /**
+     * wait for the component to render and calculate position
+     * before actually showing
+     */
+    setTimeout(() => {
       if (!mounted.current) {
         return
       }
-      setShowRequested(value)
-      if (value) {
-        setRendered(true)
+      if (setIsOpenRef.current && isOpenRef.current !== undefined) {
+        requestedIsOpenRef.current = isOpenRef.current === value ? null : value
       }
-      /**
-       * wait for the component to render and calculate position
-       * before actually showing
-       */
-      setTimeout(() => {
-        if (!mounted.current) {
-          return
-        }
-        setIsOpen?.(value)
-        if (isOpen === undefined) {
-          setShow(value)
-        }
-      }, 10)
-    },
-    [isOpen, setIsOpen],
-  )
+      setIsOpenRef.current?.(value)
+      if (isOpenRef.current === undefined) {
+        setShow(value)
+      }
+    }, 10)
+  }, [])
 
   /**
    * Add aria-describedby to activeAnchor when tooltip is active
@@ -180,6 +191,16 @@ const Tooltip = ({
    * when `isOpen` is changed from outside
    */
   useEffect(() => {
+    if (previousIsOpenRef.current !== isOpen) {
+      // an `isOpen` change the tooltip asked for keeps its pending delays,
+      // one made from outside drops them
+      if (isOpen !== requestedIsOpenRef.current) {
+        clearTimeoutRef(tooltipShowDelayTimerRef)
+        clearTimeoutRef(tooltipHideDelayTimerRef)
+      }
+      previousIsOpenRef.current = isOpen
+      requestedIsOpenRef.current = null
+    }
     if (isOpen === undefined) {
       return () => null
     }

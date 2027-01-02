@@ -428,10 +428,141 @@ describe('tooltip controlled state and refs', () => {
     act(() => tooltipRef.current.close({ delay: 500 }))
     advanceTimers(80)
     expect(afterShow).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
 
     advanceTimers(500)
-    expect(screen.queryByRole('tooltip')).not.toHaveClass('react-tooltip__show')
+    expect(tooltipRef.current.isOpen).toBe(false)
+  })
+
+  test('keeps a delayed open scheduled after an earlier delayed close', async () => {
+    const tooltipRef = React.createRef()
+    const afterShow = jest.fn()
+    render(
+      <>
+        <button id="first">First</button>
+        <button id="second">Second</button>
+        <TooltipController
+          ref={tooltipRef}
+          content="Hint"
+          imperativeModeOnly
+          afterShow={afterShow}
+        />
+      </>,
+    )
+
+    act(() => tooltipRef.current.open({ anchorSelect: '#first', delay: 300 }))
+    advanceTimers(50)
+    act(() => {
+      tooltipRef.current.close({ delay: 100 })
+      tooltipRef.current.open({ anchorSelect: '#second', delay: 300 })
+    })
+    advanceTimers(280)
+    expect(afterShow).not.toHaveBeenCalled()
+
+    advanceTimers(200)
+    expect(afterShow).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+    expect(tooltipRef.current.activeAnchor).toBe(screen.getByText('Second'))
+  })
+
+  test('runs a delayed close scheduled together with the open of a controlled tooltip', async () => {
+    const tooltipRef = React.createRef()
+    const afterShow = jest.fn()
+    const ControlledTooltip = () => {
+      const [isOpen, setIsOpen] = useState(false)
+      return (
+        <>
+          <span data-tooltip-id="controlled-delayed-close">Target</span>
+          <TooltipController
+            id="controlled-delayed-close"
+            content="Controlled Delayed Close"
+            ref={tooltipRef}
+            imperativeModeOnly
+            isOpen={isOpen}
+            setIsOpen={setIsOpen}
+            afterShow={afterShow}
+          />
+        </>
+      )
+    }
+    render(<ControlledTooltip />)
+
+    act(() => {
+      tooltipRef.current.open()
+      tooltipRef.current.close({ delay: 500 })
+    })
+    advanceTimers(10)
+    advanceTimers(10)
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+    expect(afterShow).toHaveBeenCalledTimes(1)
+
+    advanceTimers(500)
+    advanceTimers(10)
+    advanceTimers(10)
+    expect(tooltipRef.current.isOpen).toBe(false)
+  })
+
+  test('drops a pending delayed open when a controlled tooltip is closed from outside', async () => {
+    const tooltipRef = React.createRef()
+    const setIsOpen = jest.fn()
+    const renderTooltip = (isOpen) => (
+      <>
+        <span data-tooltip-id="closed-from-outside">First</span>
+        <span data-tooltip-id="closed-from-outside">Second</span>
+        <TooltipController
+          id="closed-from-outside"
+          content="Closed From Outside"
+          ref={tooltipRef}
+          delayShow={300}
+          isOpen={isOpen}
+          setIsOpen={setIsOpen}
+        />
+      </>
+    )
+    const { rerender } = render(renderTooltip(false))
+
+    hoverAnchor(screen.getByText('First'), 320)
+    expect(setIsOpen.mock.calls).toEqual([[true]])
+    rerender(renderTooltip(true))
+    advanceTimers(10)
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+
+    hoverAnchor(screen.getByText('Second'), 50)
+    rerender(renderTooltip(false))
+    advanceTimers(400)
+    expect(setIsOpen.mock.calls).toEqual([[true]])
+  })
+
+  test('keeps pending delays when `setIsOpen` changes on rerender', async () => {
+    const tooltipRef = React.createRef()
+    const firstSetIsOpen = jest.fn()
+    const latestSetIsOpen = jest.fn()
+    const renderTooltip = (setIsOpen) => (
+      <>
+        <span data-tooltip-id="inline-set-is-open">Target</span>
+        <TooltipController
+          id="inline-set-is-open"
+          content="Inline Set Is Open"
+          ref={tooltipRef}
+          imperativeModeOnly
+          setIsOpen={setIsOpen}
+        />
+      </>
+    )
+    const { rerender } = render(renderTooltip(firstSetIsOpen))
+
+    act(() => tooltipRef.current.open({ delay: 100 }))
+    rerender(renderTooltip((value) => latestSetIsOpen(value)))
+    advanceTimers(120)
+    expect(latestSetIsOpen.mock.calls).toEqual([[true]])
+    await waitFor(() => expect(tooltipRef.current.isOpen).toBe(true))
+
+    act(() => tooltipRef.current.close({ delay: 100 }))
+    rerender(renderTooltip((value) => latestSetIsOpen(value)))
+    advanceTimers(120)
+    expect(latestSetIsOpen.mock.calls).toEqual([[true], [false]])
+    expect(tooltipRef.current.isOpen).toBe(false)
+    expect(firstSetIsOpen).not.toHaveBeenCalled()
   })
 
   test('ignores deferred position updates after unmount', async () => {
