@@ -614,6 +614,7 @@ const Tooltip = ({
           return
         }
       }
+      clearTimeoutRef(tooltipHideDelayTimerRef)
       if (imperativeAnchor) {
         setActiveAnchor(imperativeAnchor)
       }
